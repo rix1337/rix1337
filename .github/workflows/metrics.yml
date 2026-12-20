@@ -1,17 +1,35 @@
 name: Metrics
 on:
-  # Schedule daily updates
   schedule: [{cron: "0 0 * * *"}]
-  # (optional) Run workflow manually
   workflow_dispatch:
-  # (optional) Run workflow when pushing on master/main
-  push: {branches: ["main"]}
+  push:
+    branches: [main]
+    paths-ignore: ["*.svg"]
+concurrency:
+  group: metrics
+  cancel-in-progress: false
 jobs:
   github-metrics:
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
-      - uses: lowlighter/metrics@latest
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/scripts
+      # METRICS_TOKEN must be a classic PAT with repo, read:org, read:user and read:packages,
+      # otherwise private numbers stay hidden.
+      - name: Private stats
+        id: private
+        uses: actions/github-script@v9
+        with:
+          github-token: ${{ secrets.METRICS_TOKEN }}
+          result-encoding: string
+          script: |
+            const build = require("./.github/scripts/private-stats.cjs")
+            return await build({github, core, login: context.repo.owner})
+      - uses: lowlighter/metrics@v3.34
         with:
           token: ${{ secrets.METRICS_TOKEN }}
+          config_timezone: Europe/Berlin
+          extras_js: ${{ steps.private.outputs.result }}
