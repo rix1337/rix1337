@@ -18,18 +18,18 @@ jobs:
         with:
           sparse-checkout: .github/scripts
       # METRICS_TOKEN must be a classic PAT with repo, read:org, read:user and read:packages,
-      # otherwise private numbers stay hidden.
-      - name: Private stats
-        id: private
+      # otherwise private work is not counted.
+      - name: Profile stats
+        id: stats
         uses: actions/github-script@v9
         with:
           github-token: ${{ secrets.METRICS_TOKEN }}
           result-encoding: string
           script: |
-            const build = require("./.github/scripts/private-stats.cjs")
+            const build = require("./.github/scripts/profile-stats.cjs")
             return await build({github, core, login: context.repo.owner})
       - uses: lowlighter/metrics@v3.34
         with:
           token: ${{ secrets.METRICS_TOKEN }}
           config_timezone: Europe/Berlin
-          extras_js: ${{ steps.private.outputs.result }}
+          extras_js: ${{ steps.stats.outputs.result }}
